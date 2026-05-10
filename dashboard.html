@@ -1,0 +1,352 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+    <!-- HEADER -->
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h1 class="fw-bold text-primary">
+            Smart Expense Tracker
+        </h1>
+
+        <a href="{% url 'logout' %}"
+           class="btn btn-danger">
+
+            Logout
+
+        </a>
+
+    </div>
+
+    <!-- ANALYTICS -->
+
+    <div class="row mb-4">
+
+        <div class="col-md-6">
+
+            <div class="card shadow border-0 bg-primary text-white">
+
+                <div class="card-body">
+
+                    <h5>Total Expense</h5>
+
+                    <h2>₹ {{ total_expense }}</h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-6">
+
+            <div class="card shadow border-0 bg-success text-white">
+
+                <div class="card-body">
+
+                    <h5>Total Transactions</h5>
+
+                    <h2>{{ total_transactions }}</h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="row">
+
+        <!-- LEFT SIDE -->
+
+        <div class="col-lg-4">
+
+            <!-- ADD EXPENSE -->
+
+            <div class="card shadow border-0 mb-4">
+
+                <div class="card-body">
+
+                    <h3 class="text-center mb-4">
+
+                        Add Expense
+
+                    </h3>
+
+                    <form method="POST">
+
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+
+                            <label class="form-label fw-bold">
+
+                                Expense Title
+
+                            </label>
+
+                            {{ form.title }}
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label fw-bold">
+
+                                Amount
+
+                            </label>
+
+                            {{ form.amount }}
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label fw-bold">
+
+                                Date
+
+                            </label>
+
+                            {{ form.date }}
+
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100 py-2">
+
+                            Add Expense
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+            <!-- CHART -->
+
+            <div class="card shadow border-0">
+
+                <div class="card-body">
+
+                    <h4 class="text-center mb-4">
+
+                        Expense Analytics
+
+                    </h4>
+
+                    <canvas id="expenseChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT SIDE -->
+
+        <div class="col-lg-8">
+
+            <div class="card shadow border-0">
+
+                <div class="card-body">
+
+                    <h3 class="mb-4">
+
+                        Expense History
+
+                    </h3>
+
+                    <!-- FILTER BUTTONS -->
+
+                    <div class="mb-4">
+
+                        <a href="{% url 'dashboard' %}"
+                           class="btn btn-dark btn-sm">
+
+                            All
+
+                        </a>
+
+                        <a href="?filter=today"
+                           class="btn btn-primary btn-sm">
+
+                            Today
+
+                        </a>
+
+                        <a href="?filter=week"
+                           class="btn btn-success btn-sm">
+
+                            This Week
+
+                        </a>
+
+                        <a href="?filter=month"
+                           class="btn btn-warning btn-sm">
+
+                            This Month
+
+                        </a>
+
+                    </div>
+
+                    <!-- TABLE -->
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle">
+
+                            <thead class="table-dark">
+
+                                <tr>
+
+                                    <th>Title</th>
+                                    <th>Amount</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {% for expense in expenses %}
+
+                                <tr>
+
+                                    <td>
+
+                                        {{ expense.title }}
+
+                                    </td>
+
+                                    <td>
+
+                                        ₹ {{ expense.amount }}
+
+                                    </td>
+
+                                    <td>
+
+                                        <span class="badge bg-info text-dark">
+
+                                            {{ expense.category }}
+
+                                        </span>
+
+                                    </td>
+
+                                    <td>
+
+                                        {{ expense.date }}
+
+                                    </td>
+
+                                    <td>
+
+                                        <a href="{% url 'edit_expense' expense.id %}"
+                                           class="btn btn-warning btn-sm">
+
+                                            Edit
+
+                                        </a>
+
+                                        <a href="{% url 'delete_expense' expense.id %}"
+                                           class="btn btn-danger btn-sm">
+
+                                            Delete
+
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                                {% empty %}
+
+                                <tr>
+
+                                    <td colspan="5" class="text-center">
+
+                                        No Expenses Added
+
+                                    </td>
+
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- CHART JS -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+    const ctx = document.getElementById('expenseChart');
+
+    new Chart(ctx, {
+
+        type: 'doughnut',
+
+        data: {
+
+            labels: {{ labels|safe }},
+
+            datasets: [{
+
+                label: 'Expenses',
+
+                data: {{ data|safe }},
+
+                borderWidth: 2
+
+            }]
+        },
+
+        options: {
+
+            responsive: true,
+
+            plugins: {
+
+                legend: {
+
+                    position: 'bottom'
+
+                }
+
+            }
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}
